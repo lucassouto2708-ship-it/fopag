@@ -59,6 +59,7 @@
       if (!meta.referencia && (m = l.match(/REFER[EÊ]NCIA:\s*(\S+)/))) meta.referencia = m[1].trim();
       if (!meta.entidade && (m = l.match(/ENTIDADE:\s*(.+?)(\s{2,}|$)/))) meta.entidade = m[1].trim();
       if (!meta.calculo && (m = l.match(/TIPO C[AÁ]LCULO:\s*(.+?)\s*$/))) meta.calculo = m[1].trim();
+      if (!meta.ordem && (m = l.match(/ORDEM\s*-\s*(.+?)(\s{2,}|$)/))) meta.ordem = m[1].trim();
 
       // Linha de servidor: "   160201  /1  NOME..."
       if ((m = l.match(/^\s{1,6}(\d{4,8})\s+\/(\d?)\s/))) {
@@ -135,6 +136,14 @@
       );
     }
 
+    if (!Object.keys(nomes).length || servidores.every((s) => !s.lotacao)) {
+      const err = new Error(
+        "Este TXT não traz as lotações (secretaria e setor)" + (meta.ordem ? `: ele foi gerado na ordem “${meta.ordem}”` : "") +
+        ". No sistema da folha, gere o relatório na ordem “LOTAÇÃO / ALFABÉTICA” e envie de novo."
+      );
+      err.semLotacao = true;
+      throw err;
+    }
     return { meta, nomes, servidores, totaisLotacao, geral, conferencia: conferir(servidores, totaisLotacao, geral) };
   }
 
