@@ -45,13 +45,13 @@
       </div>
 
       <label class="drop" id="drop" for="arquivo">
-        <input type="file" id="arquivo" accept=".txt,text/plain">
+        <input type="file" id="arquivo" accept=".txt,text/plain" multiple>
         <span class="drop-icone" aria-hidden="true">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5M12 17v-6m0 0-2.5 2.5M12 11l2.5 2.5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
         <span class="drop-texto">
-          <span class="drop-titulo">Arraste o arquivo TXT para cá</span>
-          <span class="drop-sub">ou <span class="drop-link">selecione no computador</span> · arquivo .txt em ISO-8859-1 ou UTF-8</span>
+          <span class="drop-titulo">Arraste os arquivos TXT para cá</span>
+          <span class="drop-sub">ou <span class="drop-link">selecione no computador</span> · um ou vários arquivos .txt (ISO-8859-1 ou UTF-8)</span>
         </span>
         <span class="drop-status" id="drop-status" role="status" aria-live="polite"></span>
       </label>
@@ -75,6 +75,17 @@
     </section>
 
     <section class="painel" id="painel" aria-labelledby="painel-titulo" hidden>
+      <div class="lote" id="lote" hidden>
+        <div class="lote-cab">
+          <span class="lote-titulo" id="lote-titulo">Arquivos enviados</span>
+          <button type="button" class="btn secundario" id="btn-zip">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Baixar todos os PDFs (ZIP)
+          </button>
+        </div>
+        <div class="lote-abas" id="lote-abas" role="tablist" aria-label="Folhas enviadas"></div>
+        <p class="lote-status" id="lote-status" role="status" aria-live="polite"></p>
+      </div>
       <div class="barra">
         <div class="barra-titulo">
           <h1 id="painel-titulo">Relatório da folha</h1>
@@ -83,7 +94,7 @@
         <div class="acoes" id="acoes" hidden>
           <button type="button" class="btn terciario" id="btn-novo">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Enviar outro arquivo
+            Enviar outros arquivos
           </button>
           <button type="button" class="btn secundario" id="btn-csv">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke-width="1.7"/><path d="M4 9.5h16M4 14.5h16M10 9.5V20" fill="none" stroke-width="1.7"/></svg>
@@ -101,6 +112,7 @@
       <p class="nota">Para corrigir um nome, clique nele no organograma (município, órgão, secretaria ou setor). A mudança vale para todas as páginas e fica salva neste navegador para os próximos arquivos do mesmo município.</p>
     </section>
 
+    <div class="render-oculto" id="render-oculto" aria-hidden="true"></div>
     <div class="area" id="area" hidden>
       <nav class="indice" id="indice" aria-label="Páginas do relatório"></nav>
       <div class="folhas" id="folhas" aria-live="polite"></div>

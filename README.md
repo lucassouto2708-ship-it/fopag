@@ -7,7 +7,9 @@ Plataforma 100% front-end. Você envia o **TXT da folha de pagamento** e recebe,
 3. **Onde a folha pesa mais**: panorama com um bloco por secretaria, do tamanho do número de funcionários.
 4. **Peso por secretaria**: funcionários, líquido, situação funcional e líquido médio.
 
-Tudo sai em A3 paisagem pelo botão **Baixar PDF**. O botão **Baixar planilha (CSV)** gera a lista de servidores já com secretaria, setor e vínculo, para abrir no Excel.
+Tudo sai em A3 paisagem pelo botão **Baixar PDF**.
+
+**Vários arquivos de uma vez:** arraste ou selecione vários TXT. Cada folha vira uma aba (com o selo de conferência) e o botão **Baixar todos os PDFs (ZIP)** gera um PDF separado por folha, já com o nome do município e da referência. Os PDFs do ZIP são gerados como imagem em alta resolução; para a melhor qualidade de uma folha específica, use **Baixar PDF** na aba dela. O botão **Baixar planilha (CSV)** gera a lista de servidores já com secretaria, setor e vínculo, para abrir no Excel.
 
 ## Privacidade
 

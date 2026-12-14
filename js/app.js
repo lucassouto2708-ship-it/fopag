@@ -3,33 +3,45 @@
 
   const $ = (s) => document.querySelector(s);
   const { brl, int } = window.FolhaRelatorio;
-  const estado = { lido: null, modelo: null, arquivo: "" };
+  const estado = { lido: null, modelo: null, arquivo: "", lote: [], atual: -1 };
 
   const drop = $("#drop"), input = $("#arquivo"), erro = $("#erro");
 
   /* ---------- Envio do arquivo ---------- */
-  input.addEventListener("change", () => input.files[0] && abrir(input.files[0]));
+  input.addEventListener("change", () => input.files.length && abrir([...input.files]));
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("arrastando"); }));
   ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("arrastando")));
-  drop.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) abrir(f); });
+  drop.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); const fs = [...e.dataTransfer.files]; if (fs.length) abrir(fs); });
   document.addEventListener("dragover", (e) => e.preventDefault());
-  document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) abrir(f); });
+  document.addEventListener("drop", (e) => { e.preventDefault(); const fs = e.dataTransfer ? [...e.dataTransfer.files] : []; if (fs.length) abrir(fs); });
 
-  async function abrir(arquivo) {
+  /** Lê um ou vários TXT. Cada arquivo vira uma aba; os que falharem aparecem marcados. */
+  async function abrir(arquivos) {
     erro.hidden = true;
     drop.classList.add("processando");
-    $("#drop-status").textContent = "Lendo " + arquivo.name + "…";
+    const lote = [];
     try {
-      const buf = await arquivo.arrayBuffer();
-      const texto = window.FolhaParser.decode(buf);
-      estado.lido = window.FolhaParser.parse(texto);
-      estado.arquivo = arquivo.name;
+      arquivos = arquivos.slice().sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      for (let i = 0; i < arquivos.length; i++) {
+        const arquivo = arquivos[i];
+        $("#drop-status").textContent = arquivos.length > 1 ? `Lendo ${i + 1} de ${arquivos.length}: ${arquivo.name}…` : "Lendo " + arquivo.name + "…";
+        try {
+          const texto = window.FolhaParser.decode(await arquivo.arrayBuffer());
+          lote.push({ arquivo: arquivo.name, lido: window.FolhaParser.parse(texto) });
+        } catch (e) {
+          console.error(arquivo.name, e);
+          lote.push({ arquivo: arquivo.name, erro: e && e.message ? e.message : "Não consegui ler este arquivo." });
+        }
+      }
+      const primeiro = lote.findIndex((x) => x.lido);
+      if (primeiro < 0) {
+        erro.textContent = lote.length === 1 ? lote[0].erro : `Nenhum dos ${lote.length} arquivos pôde ser lido. ${lote[0].erro}`;
+        erro.hidden = false;
+        return;
+      }
       await (document.fonts ? document.fonts.ready : Promise.resolve());
-      mostrar();
-    } catch (e) {
-      console.error(e);
-      erro.textContent = e && e.message ? e.message : "Não consegui ler este arquivo.";
-      erro.hidden = false;
+      estado.lote = lote;
+      selecionar(primeiro);
     } finally {
       input.value = "";
       drop.classList.remove("processando");
@@ -37,10 +49,37 @@
     }
   }
 
+  function selecionar(i) {
+    const item = estado.lote[i];
+    if (!item || !item.lido) return;
+    estado.atual = i;
+    estado.lido = item.lido;
+    estado.arquivo = item.arquivo;
+    mostrar();
+    desenharAbas();
+  }
+
+  function desenharAbas() {
+    const L = estado.lote, box = $("#lote");
+    box.hidden = L.length < 2;
+    if (L.length < 2) return;
+    const ok = L.filter((x) => x.lido).length;
+    $("#lote-titulo").textContent = `${L.length} arquivos enviados${ok < L.length ? ` · ${L.length - ok} não pôde(ram) ser lido(s)` : ""}`;
+    $("#lote-abas").innerHTML = L.map((x, i) => {
+      if (!x.lido) return `<span class="lote-aba falhou" title="${esc(x.erro)}"><span class="selo falha" aria-hidden="true">×</span><span class="nome">${esc(x.arquivo)}</span></span>`;
+      const mun = window.FolhaModelo.titulo(x.lido.meta.municipio || x.arquivo), ref = window.FolhaModelo.titulo(x.lido.meta.referencia || "");
+      const okc = x.lido.conferencia.ok;
+      return `<button type="button" class="lote-aba" role="tab" aria-selected="${i === estado.atual}" data-i="${i}" title="${esc(x.arquivo)}">
+        <span class="selo ${okc ? "ok" : "alerta"}" aria-label="${okc ? "conferido" : "com diferenças"}">${okc ? "✓" : "!"}</span>
+        <span class="nome">${esc(mun)}</span><span class="ref">${esc(ref)}</span></button>`;
+    }).join("");
+    $("#lote-abas").querySelectorAll("button[data-i]").forEach((b) => b.addEventListener("click", () => selecionar(+b.dataset.i)));
+  }
+
   /* ---------- Nomes editados (salvos por município) ---------- */
-  const chave = () => "fopag:nomes:" + ((estado.lido && estado.lido.meta.municipio) || "geral");
-  function lerEdicoes() {
-    try { return JSON.parse(localStorage.getItem(chave()) || "{}"); } catch (e) { return {}; }
+  const chave = (lido) => "fopag:nomes:" + (((lido || estado.lido) && (lido || estado.lido).meta.municipio) || "geral");
+  function lerEdicoes(lido) {
+    try { return JSON.parse(localStorage.getItem(chave(lido)) || "{}"); } catch (e) { return {}; }
   }
   function salvarEdicoes(ed) {
     try { localStorage.setItem(chave(), JSON.stringify(ed)); } catch (e) { /* navegador sem armazenamento: segue sem salvar */ }
@@ -209,8 +248,8 @@
   atualizarBotaoTema();
 
   /* ---------- Botões ---------- */
-  const nomeBase = () => {
-    const m = estado.modelo;
+  const nomeBase = (modelo) => {
+    const m = modelo || estado.modelo;
     const limpo = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "");
     return `Organograma_Folha_${limpo(m.municipio) || "Municipio"}_${limpo(m.referencia).replace(/_/g, "-") || "ref"}`;
   };
@@ -241,7 +280,67 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   });
 
+  /* ---------- Todos os PDFs em um ZIP ---------- */
+  const LIBS = [
+    ["html2canvas", "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"],
+    ["jspdf", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"],
+    ["JSZip", "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"],
+  ];
+  function carregar(url) {
+    return new Promise((ok, falha) => {
+      const s = document.createElement("script");
+      s.src = url; s.onload = ok; s.onerror = () => falha(new Error("Não consegui carregar " + url.split("/").slice(-3, -1).join(" ") + ". Verifique a internet."));
+      document.head.appendChild(s);
+    });
+  }
+  async function gerarZip() {
+    const btn = $("#btn-zip"), st = $("#lote-status");
+    const itens = estado.lote.filter((x) => x.lido);
+    btn.disabled = true;
+    try {
+      st.textContent = "Preparando…";
+      for (const [g, url] of LIBS) if (!window[g]) await carregar(url);
+      const zip = new window.JSZip(), box = $("#render-oculto"), usados = {};
+      for (let k = 0; k < itens.length; k++) {
+        const it = itens[k];
+        const modelo = window.FolhaModelo.montar(it.lido, lerEdicoes(it.lido));
+        st.textContent = `Gerando PDF ${k + 1} de ${itens.length}: ${modelo.municipio || it.arquivo}…`;
+        box.innerHTML = "";
+        const folhas = window.FolhaRelatorio.gerar(modelo, box);
+        await new Promise((r) => setTimeout(r, 30));
+        const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a3", compress: true });
+        for (let i = 0; i < folhas.length; i++) {
+          const canvas = await window.html2canvas(folhas[i], { scale: 2, backgroundColor: "#ffffff", logging: false });
+          if (i) pdf.addPage("a3", "landscape");
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", 12, 12, 396, 272);
+        }
+        let nome = nomeBase(modelo);
+        usados[nome] = (usados[nome] || 0) + 1;
+        if (usados[nome] > 1) nome += "_" + usados[nome];
+        zip.file(nome + ".pdf", pdf.output("blob"));
+      }
+      box.innerHTML = "";
+      st.textContent = "Compactando…";
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = `Organogramas_FOPAG_${itens.length}_folhas.zip`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      st.textContent = `Pronto: ${itens.length} PDF(s) no arquivo ZIP.`;
+    } catch (e) {
+      console.error(e);
+      st.textContent = "Não consegui gerar o ZIP: " + (e && e.message ? e.message : e);
+    } finally {
+      btn.disabled = false;
+      $("#render-oculto").innerHTML = "";
+    }
+  }
+  $("#btn-zip").addEventListener("click", gerarZip);
+
   $("#btn-novo").addEventListener("click", () => {
+    estado.lote = []; estado.atual = -1;
+    $("#lote").hidden = true;
+    $("#lote-status").textContent = "";
     estado.lido = estado.modelo = null;
     $("#folhas").innerHTML = "";
     $("#indice").innerHTML = "";

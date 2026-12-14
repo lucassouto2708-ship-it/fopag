@@ -216,6 +216,28 @@ body::before {
   font: 700 12px/18px var(--ui); text-align: center;
 }
 
+/* ---------- Lote de arquivos ---------- */
+.lote { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--r-lg); padding: 10px 12px; display: grid; gap: 8px; }
+.lote-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lote-titulo { font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.lote-abas { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.lote-aba {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; max-width: 280px;
+  height: 34px; padding: 0 12px; border-radius: var(--r-md); cursor: pointer;
+  font: 500 13px/1 var(--ui); color: var(--texto); background: var(--superficie-2); border: 1px solid var(--borda);
+}
+.lote-aba:hover { border-color: var(--borda-forte); }
+.lote-aba:focus-visible { outline: none; box-shadow: var(--foco); }
+.lote-aba[aria-selected="true"] { background: var(--primario-suave); border-color: var(--primario-borda); color: var(--primario); }
+.lote-aba .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lote-aba .ref { color: var(--texto-2); font-weight: 400; }
+.selo { width: 16px; height: 16px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 10px/1 var(--ui); color: var(--superficie); }
+.selo.ok { background: var(--sucesso); } .selo.alerta { background: var(--alerta); } .selo.falha { background: var(--erro); }
+.lote-aba.falhou { cursor: default; color: var(--texto-2); }
+.lote-status { margin: 0; font-size: 12px; color: var(--texto-2); }
+.lote-status:empty { display: none; }
+.render-oculto { position: absolute; left: -100000px; top: 0; width: 1600px; }
+
 /* ---------- Painel do relatório ---------- */
 .painel { display: grid; gap: 12px; margin-bottom: 16px; }
 .barra { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
@@ -334,7 +356,7 @@ body::before {
 /* ---------- Impressão / PDF: só as folhas, uma por página ---------- */
 @media print {
   html, body { background: #fff !important; }
-  body::before, .appbar, .btn-tema, .envio, .painel, .indice, .rotulo { display: none !important; }
+  body::before, .appbar, .btn-tema, .lote, .render-oculto, .envio, .painel, .indice, .rotulo { display: none !important; }
   .conteudo { padding: 0; max-width: none; }
   .area { display: block; }
   .folhas { display: block; gap: 0; padding: 0; border: 0; background: none; }
